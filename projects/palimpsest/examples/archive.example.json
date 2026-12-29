@@ -1,0 +1,19 @@
+{
+  "format": "palimpsest-archive",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-29T00:00:00.000Z",
+  "records": [
+    {
+      "id": "example-record-001",
+      "type": "note",
+      "title": "Example entry",
+      "body": "This is placeholder content for schema illustration.",
+      "occurredAt": "2026-12-28T12:00:00.000Z",
+      "createdAt": "2026-12-28T12:00:00.000Z",
+      "updatedAt": "2026-12-28T12:00:00.000Z",
+      "tags": ["example"],
+      "attachmentIds": []
+    }
+  ],
+  "revisions": []
+}
