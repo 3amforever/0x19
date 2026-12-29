@@ -2,6 +2,10 @@
 
 This directory contains selected projects and their supporting documentation.
 
+## Current projects
+
+- [Palimpsest](palimpsest/README.md) — a local-first archive for records, timelines, and change history. Currently in the design phase.
+
 Each project should live in its own clearly named subdirectory and include a README describing its purpose, status, structure, setup, and relevant decisions.
 
 ## Project lifecycle
