@@ -30,9 +30,9 @@ Contributions, corrections, and suggestions are welcome. Please review the repos
 
 See [Contributing](CONTRIBUTING.md).
 
-## License
+## Licensing
 
-Unless a directory or file states otherwise, repository content is provided under the MIT License. Third-party materials retain their original licenses and attribution requirements.
+Licensing is specified per project or resource. Unless a license is explicitly included, no additional license is granted. Third-party materials retain their original licenses and attribution requirements.
 
 ---
 
