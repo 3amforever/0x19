@@ -16,10 +16,10 @@ This roadmap describes intended milestones. Completion will be recorded only aft
 ## Phase 1 — Domain core
 
 - [ ] Define typed record and revision contracts.
-- [ ] Normalize accepted timestamp inputs to canonical UTC.
-- [ ] Generate creation and update timestamps in application services.
-- [ ] Implement deterministic domain operations.
-- [ ] Add unit tests for invalid and boundary inputs, including timestamp offsets.
+- [x] Normalize accepted timestamp inputs to canonical UTC.
+- [x] Generate creation and update timestamps in application services.
+- [x] Implement deterministic domain operations.
+- [x] Add unit tests for invalid and boundary inputs, including timestamp offsets.
 
 ## Phase 2 — Persistence
 
