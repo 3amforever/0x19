@@ -72,6 +72,6 @@ Portable archive files, edit history, recovery and the timeline UI are still pla
 
 ## Credits
 
-Project direction and implementation by 0x19 contributors.
-
-[^storage]: Original implementation by Ken. Feedback by Yuu. Storage reliability changes, follow-up optimizations and browser checks by Mechanist.
+- **Ken** — Original architecture and implementation.
+- **Yuu** — Project feedback and acceptance direction.
+- **Mechanist** — Storage reliability fixes, follow-up optimizations, test automation and verification.
