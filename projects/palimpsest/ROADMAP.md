@@ -8,7 +8,8 @@ This roadmap describes intended milestones. Completion will be recorded only aft
 - [x] Draft the initial architecture.
 - [x] Draft the proposed archive and record model.
 - [x] Record the local-first architectural decision.
-- [x] Define the storage prototype acceptance plan.\n- [ ] Prototype persistence transaction behavior.
+- [x] Define the storage prototype acceptance plan.
+- [x] Prototype persistence transaction behavior and [record local results](docs/implementation/storage-checks.md).
 - [ ] Decide the initial supported browser matrix.
 
 ## Phase 1 — Domain core
@@ -20,10 +21,11 @@ This roadmap describes intended milestones. Completion will be recorded only aft
 
 ## Phase 2 — Persistence
 
-- [ ] Implement the storage adapter.
-- [ ] Verify atomic write behavior.
-- [ ] Handle stale state and concurrent tabs.
-- [ ] Test reload and failure scenarios.
+- [x] Implement the IndexedDB record adapter for the prototype.
+- [x] Verify transaction completion and rollback in the tested browsers.
+- [x] Reject stale writes across two tabs.
+- [x] Test reload, unavailable storage and quota refusal.
+- [ ] Verify saved, stale and unsaved states in the future UI.
 
 ## Phase 3 — Portable archives
 

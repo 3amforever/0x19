@@ -47,6 +47,40 @@ run(async ({ a, b, start }) => {
   assert.deepEqual(await b.evaluate(() => service.snapshot()), both);
   console.log("PASS single-ID guard and rejected writes preserve both rows and revision");
 
+  const exported = await a.evaluate(async () => {
+    const data = await service.exportSnapshot();
+    const saved = structuredClone(data);
+    data.records[0].title = "external edit";
+    data.records[0].tags.push("external tag");
+    data.records.pop();
+    return saved;
+  });
+  assert.deepEqual(exported, both);
+  assert.deepEqual(await b.evaluate(() => service.snapshot()), both);
+  console.log("PASS S-08 detached export preserves records and revision");
+
+  assert.deepEqual(await a.evaluate(async () => {
+    const original = IDBObjectStore.prototype.getAll;
+    let scans = 0;
+    IDBObjectStore.prototype.getAll = function (...args) {
+      if (this.name === "records") scans++;
+      return original.apply(this, args);
+    };
+    try {
+      const target = await openStore("point-read");
+      const s = serviceFor(target);
+      await s.create(row("first"), 0);
+      await s.create(row("second"), 1);
+      const edited = await s.revise("second", { title: "saved" }, 2);
+      const selected = await target.readRecord("second");
+      const missing = await s.revise("absent", { title: "edit" }, 3);
+      const stale = await s.revise("first", { title: "edit" }, 2);
+      target.close();
+      return [scans, edited.revision, selected.record.title, selected.revision, missing.error.code, stale.error.code];
+    } finally { IDBObjectStore.prototype.getAll = original; }
+  }), [0, 3, "saved", 3, "NOT_FOUND", "STALE_STATE"]);
+  console.log("PASS edit reads one record without scanning all record bodies");
+
   assert.deepEqual(await a.evaluate(async () => {
     const original = IDBObjectStore.prototype.add;
     let added = false;
@@ -85,13 +119,16 @@ run(async ({ a, b, start }) => {
   }), [true, []]);
   console.log("PASS aborted read rejects without a second unhandled rejection");
 
-  const race = await Promise.all([a,b].map((page,index) =>
-    page.evaluate(i => service.revise("a", { title: "edit" + i }, 2), index)));
+  const [during, ...race] = await Promise.all([
+    a.evaluate(() => service.exportSnapshot()),
+    ...[a,b].map((page,index) => page.evaluate(i => service.revise("a", { title: "edit" + i }, 2), index))
+  ]);
   assert.equal(race.filter(r => r.ok).length, 1);
   assert.equal(race.find(r => !r.ok).error.code, "STALE_STATE");
   const edited = await b.evaluate(() => service.snapshot());
   assert.equal(edited.revision, 3);
   assert.equal(edited.records.find(r => r.id === "a").title, "edit" + race.findIndex(r => r.ok));
+  assert.deepEqual(during, during.revision === 2 ? both : edited);
   console.log("PASS competing edits have exactly one winner");
 
   assert.deepEqual(await a.evaluate(async () => {
@@ -164,4 +201,12 @@ run(async ({ a, b, start }) => {
     return false;
   }), true);
   console.log("PASS unavailable storage fails explicitly");
-}).catch(error => { console.error(error); process.exitCode = 1; });
+}).then(() => run(async ({ a, b }) => {
+  assert.deepEqual(await a.evaluate(() => service.create(row("seed"), 0)), { ok: true, revision: 1 });
+  const before = await b.evaluate(() => service.snapshot());
+  const failed = await a.evaluate(() => service.create({ ...row("large"), body: "字".repeat(190000) }, 1));
+  assert.equal(failed.ok, false);
+  assert.equal(failed.error.code, "QUOTA_EXCEEDED");
+  assert.deepEqual(await b.evaluate(() => service.snapshot()), before);
+  console.log("PASS S-10 Chromium quota refusal preserves the previous snapshot");
+}, { quotaSize: 200000 })).catch(error => { console.error(error); process.exitCode = 1; });

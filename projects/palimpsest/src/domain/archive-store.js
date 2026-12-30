@@ -1,4 +1,4 @@
-import { validateRecord } from "./record.js";
+import { validateChanges, validateRecord } from "./record.js";
 
 function failure(code, message, details = undefined) {
   return { ok: false, error: { code, message, ...(details ? { details } : {}) } };
@@ -51,13 +51,11 @@ export function createArchiveStore(initialRecords = []) {
       return failure("STALE_STATE", "The archive changed. Read the latest snapshot before writing.");
     }
     if (!records.has(id)) return failure("NOT_FOUND", "The requested record does not exist.");
-    if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
-      return failure("INVALID_COMMAND", "Changes must be an object.");
-    }
-    if ("id" in changes) return failure("IMMUTABLE_ID", "Record IDs cannot be changed.");
+    const patch = validateChanges(changes);
+    if (!patch.ok) return patch;
 
     const current = records.get(id);
-    const checked = validateRecord({ ...current, ...changes, id });
+    const checked = validateRecord({ ...current, ...patch.value, id });
     if (!checked.ok) return failure("VALIDATION_FAILED", "Record validation failed.", checked.issues);
 
     records.set(id, checked.value);

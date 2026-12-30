@@ -5,7 +5,8 @@ const fs = require("node:fs");
 const os = require("node:os");
 const assert = require("node:assert/strict");
 
-async function run(checks, root = path.resolve(__dirname, "..")) {
+async function run(checks, { quotaSize } = {}) {
+  const root = path.resolve(__dirname, "..");
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || "chrome" });
   try {
     console.log("Browser", browser.version(), os.platform(), os.release(), new Date().toISOString());
@@ -37,6 +38,14 @@ async function run(checks, root = path.resolve(__dirname, "..")) {
     }
     const a = await context.newPage();
     const b = await context.newPage();
+    // Use a fresh Chromium context before any IndexedDB write can cache a quota grant.
+    if (quotaSize !== undefined) {
+      const session = await context.newCDPSession(a);
+      await session.send("Storage.overrideQuotaForOrigin", { origin, quotaSize });
+      const info = await session.send("Storage.getUsageAndQuota", { origin });
+      assert.equal(info.overrideActive, true);
+      assert.equal(info.quota, quotaSize);
+    }
     await start(a);
     await start(b);
     let timer;

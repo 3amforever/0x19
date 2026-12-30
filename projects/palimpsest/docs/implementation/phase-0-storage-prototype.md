@@ -1,6 +1,6 @@
 # Phase 0 — Storage Prototype Plan
 
-**Status:** Proposal only · No implementation or test result is claimed  
+**Status** · Original acceptance plan. See [local prototype results](storage-checks.md).
 **Project:** Palimpsest  
 **Maintainer feedback / support contact:** Yuu
 
@@ -8,7 +8,7 @@
 
 Validate the riskiest part of the first browser implementation before building the timeline UI: whether the persistence adapter can provide predictable, atomic state changes and detect stale writes from another tab.
 
-This is a design and test plan. It does not claim that IndexedDB behavior has already been implemented or verified.
+This document defines the acceptance criteria. The separate results document records the tested scope.
 
 ## 2. Scope
 

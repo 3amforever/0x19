@@ -60,5 +60,5 @@ test("read failure during an edit returns an error without writing", async () =>
     readSnapshot: async () => { throw new Error("unavailable"); },
     commit: () => assert.fail("unexpected write")
   });
-  assert.equal((await service.revise("r", {}, 0)).error.code, "READ_FAILED");
+  assert.equal((await service.revise("r", { title: "edit" }, 0)).error.code, "READ_FAILED");
 });

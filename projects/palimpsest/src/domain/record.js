@@ -13,6 +13,29 @@ export function isRecordId(value) {
   return isNonEmptyString(value) && value === value.trim();
 }
 
+const EDITABLE_FIELDS = new Set([
+  "type", "title", "body", "occurredAt", "createdAt", "updatedAt", "tags", "attachmentIds"
+]);
+
+// Validate the edit command separately from the merged record and any future file importer.
+export function validateChanges(changes) {
+  if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
+    return { ok: false, error: { code: "INVALID_COMMAND", message: "Changes must be an object." } };
+  }
+  if ("id" in changes) {
+    return { ok: false, error: { code: "IMMUTABLE_ID", message: "Record IDs cannot be changed." } };
+  }
+  const keys = Object.keys(changes);
+  if (!keys.length || keys.some(key => !EDITABLE_FIELDS.has(key))) {
+    return { ok: false, error: { code: "INVALID_COMMAND", message: "Provide only recognized record fields to edit." } };
+  }
+  const value = { ...changes };
+  for (const field of ["tags", "attachmentIds"]) {
+    if (Array.isArray(value[field])) value[field] = value[field].slice();
+  }
+  return { ok: true, value };
+}
+
 function isValidDateTime(value) {
   if (typeof value !== "string" || !ISO_DATE_TIME.test(value)) return false;
   // Date.parse can normalize February 30. Check the written date before applying the offset.

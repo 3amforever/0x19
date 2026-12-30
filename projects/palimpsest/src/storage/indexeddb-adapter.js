@@ -88,20 +88,39 @@ export async function createIndexedDbAdapter({
     if (closed) throw new Error("The archive database is closed.");
   }
 
-  async function readSnapshot() {
+  // Read a row or the whole archive together with its token. Never mix transactions.
+  async function readState(id) {
     assertOpen();
     const transaction = database.transaction([RECORD_STORE, META_STORE], "readonly");
     const done = transactionResult(transaction);
     try {
-      const rows = transaction.objectStore(RECORD_STORE).getAll();
+      const store = transaction.objectStore(RECORD_STORE);
+      const rows = id === undefined ? store.getAll() : store.get(id);
       const revisions = transaction.objectStore(META_STORE).getAll(REVISION_KEY);
-      const [records, values] = await Promise.all([requestResult(rows), requestResult(revisions), done]);
-      return { revision: parseRevision(values, records.length === 0), records };
+      // A missing row does not imply an empty archive. Probe the first key without copying bodies.
+      const first = id === undefined ? undefined : store.getAllKeys(undefined, 1);
+      const [data, values, firstKeys] = await Promise.all([
+        requestResult(rows), requestResult(revisions), first && requestResult(first), done
+      ]);
+      if (id === undefined) return { revision: parseRevision(values, data.length === 0), records: data };
+      return { revision: parseRevision(values, firstKeys.length === 0), record: data };
     } catch (error) {
       await done.catch(() => {});
       throw error;
     }
   }
+
+  function readSnapshot() {
+    return readState();
+  }
+
+  async function readRecord(id) {
+    if (!isRecordId(id)) throw new TypeError("Use the exact string ID from the snapshot.");
+    return readState(id);
+  }
+
+  // This is a detached storage snapshot. File encoding belongs to a separate archive module.
+  const exportSnapshot = readSnapshot;
 
   async function commit(command, expectedRevision) {
     if (closed) return storageError("CLOSED", "Reopen the archive database before writing.");
@@ -182,6 +201,9 @@ export async function createIndexedDbAdapter({
       await done;
       return { ok: true, revision: nextRevision };
     } catch (error) {
+      if (error?.name === "QuotaExceededError" || transaction.error?.name === "QuotaExceededError") {
+        return cancel("QUOTA_EXCEEDED", "Archive not saved. Free storage space and retry.", error);
+      }
       return cancel("TRANSACTION_FAILED", "The archive change was not committed.", error);
     }
   }
@@ -193,5 +215,5 @@ export async function createIndexedDbAdapter({
     }
   }
 
-  return Object.freeze({ readSnapshot, commit, close });
+  return Object.freeze({ readSnapshot, readRecord, exportSnapshot, commit, close });
 }

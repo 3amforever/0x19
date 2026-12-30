@@ -6,7 +6,7 @@ Palimpsest is an open-source project exploring a dependable way to collect, orga
 
 Its central design goal is simple: users should be able to understand their data, keep control of it, move it between environments, and recover from mistakes without depending on a hosted account.
 
-> Status: Design phase · Not yet ready for production use
+> Status · Local storage prototype under review. Use synthetic data.
 
 ## Goals
 
@@ -43,8 +43,12 @@ palimpsest/
 ├── ROADMAP.md
 ├── SECURITY.md
 ├── docs/
-│   └── decisions/
-│       └── 0001-local-first.md
+│   ├── decisions/
+│   └── implementation/
+├── package.json
+├── src/
+├── test/
+├── checks/
 └── examples/
     └── archive.example.json
 ```
@@ -62,8 +66,12 @@ The implementation structure may change as technical choices are validated.
 
 ## Current status
 
-The project is in the design phase. The documents in this directory describe intended behavior, not completed functionality. No production-readiness or data-loss-prevention guarantee is made at this stage.
+The prototype covers record validation, in-memory operations, the application service and IndexedDB persistence.[^storage]
+See the [storage checks](docs/implementation/storage-checks.md) for the tested environments, commands and remaining work.
+Portable archive files, edit history, recovery and the timeline UI are still planned.
 
 ## Credits
 
-Project direction and implementation: 0x19 contributors.
+Project direction and implementation by 0x19 contributors.
+
+[^storage]: Original implementation by Ken. Feedback by Yuu. Storage reliability changes, follow-up optimizations and browser checks by Mechanist.
