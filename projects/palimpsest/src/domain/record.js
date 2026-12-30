@@ -14,7 +14,7 @@ export function isRecordId(value) {
 }
 
 const EDITABLE_FIELDS = new Set([
-  "type", "title", "body", "occurredAt", "createdAt", "updatedAt", "tags", "attachmentIds"
+  "type", "title", "body", "occurredAt", "tags", "attachmentIds"
 ]);
 
 // Validate the edit command separately from the merged record and any future file importer.
@@ -22,12 +22,12 @@ export function validateChanges(changes) {
   if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
     return { ok: false, error: { code: "INVALID_COMMAND", message: "Changes must be an object." } };
   }
-  if ("id" in changes) {
-    return { ok: false, error: { code: "IMMUTABLE_ID", message: "Record IDs cannot be changed." } };
+  if ("id" in changes || "createdAt" in changes || "updatedAt" in changes) {
+    return { ok: false, error: { code: "IMMUTABLE_FIELD", message: "IDs and application-managed timestamps cannot be changed directly." } };
   }
   const keys = Object.keys(changes);
   if (!keys.length || keys.some(key => !EDITABLE_FIELDS.has(key))) {
-    return { ok: false, error: { code: "INVALID_COMMAND", message: "Provide only recognized record fields to edit." } };
+    return { ok: false, error: { code: "INVALID_COMMAND", message: "Provide only recognized editable record fields." } };
   }
   const value = { ...changes };
   for (const field of ["tags", "attachmentIds"]) {
@@ -36,13 +36,18 @@ export function validateChanges(changes) {
   return { ok: true, value };
 }
 
-function isValidDateTime(value) {
-  if (typeof value !== "string" || !ISO_DATE_TIME.test(value)) return false;
-  // Date.parse can normalize February 30. Check the written date before applying the offset.
+function normalizeDateTime(value) {
+  if (typeof value !== "string" || !ISO_DATE_TIME.test(value)) return null;
+  // Check the written calendar date before Date.parse applies the numeric offset.
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
   const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
   const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  return day >= 1 && day <= days[month - 1] && Number.isFinite(Date.parse(value));
+  if (month < 1 || month > 12 || day < 1 || day > days[month - 1]) return null;
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) return null;
+  const offset = value.match(/([+-])(\d{2}):(\d{2})$/);
+  if (offset && (Number(offset[2]) > 23 || Number(offset[3]) > 59)) return null;
+  return new Date(timestamp).toISOString();
 }
 
 function issue(path, message) {
@@ -51,7 +56,7 @@ function issue(path, message) {
 
 /**
  * Validate an untrusted record without mutating it.
- * Returns a normalized copy when valid, or a list of field issues.
+ * Timestamp instants are normalized to canonical UTC with millisecond precision.
  */
 export function validateRecord(input) {
   const issues = [];
@@ -74,8 +79,10 @@ export function validateRecord(input) {
     issues.push(issue("body", `Body must be at most ${MAX_BODY_LENGTH} characters.`));
   }
 
+  const timestamps = {};
   for (const field of ["occurredAt", "createdAt", "updatedAt"]) {
-    if (!isValidDateTime(input[field])) {
+    timestamps[field] = normalizeDateTime(input[field]);
+    if (!timestamps[field]) {
       issues.push(issue(field, "Must be a valid ISO 8601 date-time with a timezone."));
     }
   }
@@ -112,9 +119,7 @@ export function validateRecord(input) {
       type: input.type.trim(),
       title: input.title.trim(),
       body: input.body,
-      occurredAt: input.occurredAt,
-      createdAt: input.createdAt,
-      updatedAt: input.updatedAt,
+      ...timestamps,
       tags: [...new Set(input.tags.map((tag) => tag.trim()))],
       attachmentIds: [...new Set(input.attachmentIds.map((id) => id.trim()))]
     }
