@@ -1,18 +1,21 @@
 # Storage prototype checks
 
-Local validation · 2026-12-30 · Follow-up to [the acceptance plan](phase-0-storage-prototype.md)[^authors]
+Validation record · 2026-12-30 · Follow-up to [the acceptance plan](phase-0-storage-prototype.md)[^authors]
 
 ## Tested scope
 
 The baseline is 0x19 commit `073bb313cccb135129743c7fbb84ef67598fb205` plus the storage reliability and follow-up patches. All test data is synthetic. The browser checks use two independent pages in one isolated context, the native IndexedDB engine and local modules served through Playwright request interception. They require no account or remote archive.
 
-| Environment | Local result |
+| Environment | Result |
 | --- | --- |
-| Windows 10.0.19045, Node.js 22.24.0, npm 10.9.9 | 28 unit tests passed |
-| Chrome 159.0.8154.113, Playwright 1.62.1 | 14 groups passed |
-| Edge 159.0.4402.78, Playwright 1.62.1 | 14 groups passed |
+| Windows 10.0.19045, Node.js 22.24.0, npm 10.9.9 | 28 unit tests passed in the earlier local run |
+| Chrome 159.0.8154.113, Playwright 1.62.1 | 14 groups passed in the earlier local run |
+| Edge 159.0.4402.78, Playwright 1.62.1 | 14 groups passed in the earlier local run |
+| GitHub Actions, Ubuntu 26.04, Node.js 22.24.0 | 30 domain tests passed on 2026-12-30 |
 
-Both browsers ran headless and use Chromium. These results do not establish support for other engines. The browser checks are separate from the Node test suite.
+The browser runs were headless and both use Chromium. They do not establish support for other browser engines. The latest hosted CI run validates the Node domain suite; it does not rerun the Playwright browser checks.
+
+Latest hosted run: [Palimpsest tests — 30 passed](https://github.com/3amforever/0x19/actions/runs/52698260052).
 
 ## Reproduce
 
@@ -37,7 +40,7 @@ Chrome is the default. In PowerShell, set `$env:BROWSER_CHANNEL = "msedge"` befo
 
 | Outcome | Caller action |
 | --- | --- |
-| INVALID_ID, IMMUTABLE_ID, INVALID_COMMAND, VALIDATION_FAILED | Fix the input. Use an exact saved ID. Empty edits and unknown edit fields are rejected. |
+| INVALID_ID, IMMUTABLE_FIELD, INVALID_COMMAND, VALIDATION_FAILED | Fix the input. Use an exact saved ID. Empty edits and unknown edit fields are rejected. |
 | STALE_STATE, DUPLICATE_ID, NOT_FOUND | Keep the draft, reload and let the caller reconcile it. Never overwrite automatically. |
 | INVALID_REVISION, REVISION_EXHAUSTED | Check the supplied token. Preserve the original database if its metadata is inconsistent. |
 | QUOTA_EXCEEDED | Keep the draft, free storage space and explicitly retry. |
@@ -60,6 +63,6 @@ Opening and direct reads reject on failure. Service edits convert failed reads t
 | S-09 | Close and reopen preserve the last committed state. |
 | S-10 | Unavailable storage fails explicitly. A browser-enforced quota refusal leaves the original record and revision intact. |
 
-Additional checks cover malformed metadata, blocked upgrades, captured delete targets and editing without scanning record bodies. Full JSON export and import, UI messaging, recovery, history, physical disk failure and browser crashes remain outside this evidence. Hosted CI has not been run for this proposal.
+Additional checks cover malformed metadata, blocked upgrades, captured delete targets and editing without scanning record bodies. Full JSON export and import, UI messaging, recovery, history, physical disk failure and browser crashes remain outside this evidence.
 
 [^authors]: Original implementation by Ken. Feedback by Yuu. Follow-up implementation, test automation and local verification by Mechanist.
