@@ -30,11 +30,24 @@ Proposed fields:
 | type | string | Controlled record type |
 | title | string | Short human-readable title |
 | body | string | Plain text or a documented structured format |
-| occurredAt | string | ISO 8601 date-time |
-| createdAt | string | Creation timestamp |
-| updatedAt | string | Most recent update timestamp |
+| occurredAt | string | ISO 8601 instant; canonical persisted form is UTC |
+| createdAt | string | Application-assigned creation instant; canonical persisted form is UTC |
+| updatedAt | string | Application-assigned last-update instant; canonical persisted form is UTC |
 | tags | string[] | Normalized labels |
 | attachmentIds | string[] | References to separately stored attachments |
+
+### Timestamp rules
+
+Timestamp fields represent instants, not floating local wall-clock times.
+
+- Accepted timestamp input must include `Z` or an explicit numeric UTC offset.
+- Persisted timestamps use canonical UTC ISO 8601 with millisecond precision, such as `2026-12-30T04:18:00.000Z`.
+- The interface displays instants in the viewer's current local time zone. The stored value does not change when the viewer travels or changes time zones.
+- `occurredAt` is the time the event happened. `createdAt` and `updatedAt` are managed by the application during normal record operations.
+- Import preserves the represented instants and normalizes their representation to UTC; it does not replace historical timestamps with the import time.
+- Date-only concepts must use a separate date-only field and must not be guessed into a time zone.
+
+See [ADR 0002: Timestamp storage and display](decisions/0002-timestamp-storage-and-display.md).
 
 Records should have explicit validation limits for text length, tag count, and attachment references.
 
@@ -49,7 +62,7 @@ Proposed fields:
 | id | string | Unique revision identifier |
 | recordId | string | Parent record identifier |
 | revision | integer | Monotonically increasing per record |
-| createdAt | string | Revision timestamp |
+| createdAt | string | Revision instant, canonical UTC |
 | snapshot | object | Validated record snapshot |
 | reason | string | Optional change description |
 
@@ -66,7 +79,7 @@ The initial implementation must define accepted media types, maximum sizes, inte
 - IDs must be unique within their entity collection.
 - Every revision must reference an existing record.
 - Revision numbers must be valid and ordered per record.
-- Timestamps must parse and conform to the documented format.
+- Timestamps must parse, include an explicit zone, and normalize to canonical UTC.
 - Unknown fields must follow an explicit compatibility policy.
 - Imported values must be treated as untrusted input.
 - Size and count limits must be enforced before persistence.
