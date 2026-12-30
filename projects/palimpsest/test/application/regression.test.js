@@ -40,10 +40,19 @@ test("invalid targets never reach the adapter", async () => {
 
 test("revision uses submitted values, including both array fields", async () => {
   const service = createArchiveService({
+    clock: () => new Date("2026-12-30T12:00:00.000Z"),
     readSnapshot: async () => ({ revision: 4, records: [record] }),
     commit: async (command, revision) => {
       assert.equal(revision, 4);
-      assert.deepEqual(command.record, { ...record, title: "one", tags: ["a"], attachmentIds: ["x"] });
+      assert.deepEqual(command.record, {
+        ...record,
+        title: "one",
+        tags: ["a"],
+        attachmentIds: ["x"],
+        occurredAt: "2024-03-01T04:59:59.100Z",
+        createdAt: "2024-03-01T04:59:59.100Z",
+        updatedAt: "2026-12-30T12:00:00.000Z"
+      });
       return { ok: true, revision: 5 };
     }
   });
