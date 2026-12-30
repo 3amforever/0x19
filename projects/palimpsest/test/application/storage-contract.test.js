@@ -20,7 +20,6 @@ test("both edit paths reject empty or unknown fields without changing state", as
 
 test("single-record read preserves the token for the final commit", async () => {
   const service = createArchiveService({
-    clock: () => new Date("2026-01-02T00:00:00.000Z"),
     readSnapshot: never,
     readRecord: async id => { assert.equal(id, "r"); return { revision: 7, record }; },
     commit: async (command, token) => {
@@ -30,7 +29,7 @@ test("single-record read preserves the token for the final commit", async () => 
       // A different tab committed after the read. The service must not retry.
       return { ok: false, error: { code: "STALE_STATE" } };
     }
-  });
+  }, { clock: () => new Date("2026-01-02T00:00:00.000Z") });
   assert.equal((await service.revise("r", { title: "new" }, 7)).error.code, "STALE_STATE");
 });
 
