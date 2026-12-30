@@ -60,7 +60,7 @@ test("rejects attempts to change a record ID", () => {
   const result = store.revise("record-1", { id: "record-2" });
 
   assert.equal(result.ok, false);
-  assert.equal(result.error.code, "IMMUTABLE_ID");
+  assert.equal(result.error.code, "IMMUTABLE_FIELD");
   assert.deepEqual(store.snapshot(), before);
 });
 
