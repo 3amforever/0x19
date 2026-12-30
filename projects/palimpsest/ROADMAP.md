@@ -8,7 +8,7 @@ This roadmap describes intended milestones. Completion will be recorded only aft
 - [x] Draft the initial architecture.
 - [x] Draft the proposed archive and record model.
 - [x] Record the local-first architectural decision.
-- [ ] Prototype persistence transaction behavior.
+- [x] Define the storage prototype acceptance plan.\n- [ ] Prototype persistence transaction behavior.
 - [ ] Decide the initial supported browser matrix.
 
 ## Phase 1 — Domain core
