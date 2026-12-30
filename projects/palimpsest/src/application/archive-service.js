@@ -1,4 +1,5 @@
 import { isRecordId, validateChanges, validateRecord } from "../domain/record.js";
+import { serializeArchive } from "../archive/portable-archive.js";
 
 function invalidId() {
   return { ok: false, error: { code: "INVALID_ID", message: "Use the exact string ID from the snapshot." } };
@@ -27,6 +28,16 @@ export function createArchiveService(storage, { clock = () => new Date() } = {})
 
   async function exportSnapshot() {
     return typeof storage.exportSnapshot === "function" ? storage.exportSnapshot() : snapshot();
+  }
+
+  async function exportPortableArchive() {
+    let current;
+    try {
+      current = await exportSnapshot();
+    } catch (error) {
+      return { ok: false, error: { code: "EXPORT_READ_FAILED", message: "Could not read a consistent archive snapshot.", cause: String(error) } };
+    }
+    return serializeArchive(current, { clock });
   }
 
   async function readForEdit(id) {
@@ -83,5 +94,5 @@ export function createArchiveService(storage, { clock = () => new Date() } = {})
     return storage.commit({ type: "remove", id }, expectedRevision);
   }
 
-  return Object.freeze({ snapshot, exportSnapshot, create, revise, remove });
+  return Object.freeze({ snapshot, exportSnapshot, exportPortableArchive, create, revise, remove });
 }
