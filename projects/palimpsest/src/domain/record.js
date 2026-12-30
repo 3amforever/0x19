@@ -9,10 +9,17 @@ function isNonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+export function isRecordId(value) {
+  return isNonEmptyString(value) && value === value.trim();
+}
+
 function isValidDateTime(value) {
-  return typeof value === "string"
-    && ISO_DATE_TIME.test(value)
-    && Number.isFinite(Date.parse(value));
+  if (typeof value !== "string" || !ISO_DATE_TIME.test(value)) return false;
+  // Date.parse can normalize February 30. Check the written date before applying the offset.
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day >= 1 && day <= days[month - 1] && Number.isFinite(Date.parse(value));
 }
 
 function issue(path, message) {
@@ -52,21 +59,25 @@ export function validateRecord(input) {
 
   if (!Array.isArray(input.tags)) {
     issues.push(issue("tags", "Tags must be an array."));
+  } else if (input.tags.length > MAX_TAGS) {
+    issues.push(issue("tags", `At most ${MAX_TAGS} tags are allowed.`));
   } else {
-    if (input.tags.length > MAX_TAGS) issues.push(issue("tags", `At most ${MAX_TAGS} tags are allowed.`));
-    input.tags.forEach((tag, index) => {
+    for (const [index, tag] of input.tags.entries()) {
       if (typeof tag !== "string" || tag.trim().length === 0 || tag.length > MAX_TAG_LENGTH) {
         issues.push(issue(`tags[${index}]`, `Tag must be a non-empty string of at most ${MAX_TAG_LENGTH} characters.`));
       }
-    });
+    }
   }
 
   if (!Array.isArray(input.attachmentIds)) {
     issues.push(issue("attachmentIds", "Attachment IDs must be an array."));
   } else {
-    input.attachmentIds.forEach((id, index) => {
-      if (!isNonEmptyString(id)) issues.push(issue(`attachmentIds[${index}]`, "Attachment ID must be a non-empty string."));
-    });
+    for (const [index, id] of input.attachmentIds.entries()) {
+      if (!isNonEmptyString(id)) {
+        issues.push(issue(`attachmentIds[${index}]`, "Attachment ID must be a non-empty string."));
+        break;
+      }
+    }
   }
 
   if (issues.length > 0) return { ok: false, issues };

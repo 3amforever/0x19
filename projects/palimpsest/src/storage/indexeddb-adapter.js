@@ -1,3 +1,5 @@
+import { isRecordId, validateRecord } from "../domain/record.js";
+
 const DEFAULT_DATABASE = "palimpsest";
 const DEFAULT_VERSION = 1;
 const RECORD_STORE = "records";
@@ -19,7 +21,7 @@ function transactionResult(transaction) {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve();
     transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB transaction aborted."));
-    transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB transaction failed."));
+    // A request error can bubble before rollback. Wait for the terminal abort event.
   });
 }
 
@@ -27,7 +29,12 @@ function openDatabase(indexedDB, name, version) {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(name, version);
 
+    let blocked = false;
     request.onupgradeneeded = () => {
+      if (blocked) {
+        request.transaction.abort();
+        return;
+      }
       const database = request.result;
       if (!database.objectStoreNames.contains(RECORD_STORE)) {
         database.createObjectStore(RECORD_STORE, { keyPath: "id" });
@@ -37,10 +44,26 @@ function openDatabase(indexedDB, name, version) {
       }
     };
 
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      if (blocked) request.result.close();
+      else resolve(request.result);
+    };
     request.onerror = () => reject(request.error ?? new Error("Could not open the archive database."));
-    request.onblocked = () => reject(new Error("Database upgrade is blocked by another open tab."));
+    request.onblocked = () => {
+      blocked = true;
+      reject(new Error("Database upgrade is blocked by another open tab."));
+    };
   });
+}
+
+// getAll(key) distinguishes an absent key from a stored undefined value.
+function parseRevision(values, empty) {
+  if (!values.length && empty) return 0;
+  const [revision] = values;
+  if (!Number.isSafeInteger(revision) || revision < 0) {
+    throw new Error("Archive revision is missing or invalid.");
+  }
+  return revision;
 }
 
 /**
@@ -58,6 +81,8 @@ export async function createIndexedDbAdapter({
 
   const database = await openDatabase(indexedDB, databaseName, version);
   let closed = false;
+  database.onversionchange = close;
+  database.onclose = () => { closed = true; };
 
   function assertOpen() {
     if (closed) throw new Error("The archive database is closed.");
@@ -67,19 +92,19 @@ export async function createIndexedDbAdapter({
     assertOpen();
     const transaction = database.transaction([RECORD_STORE, META_STORE], "readonly");
     const done = transactionResult(transaction);
-    const recordsRequest = requestResult(transaction.objectStore(RECORD_STORE).getAll());
-    const revisionRequest = requestResult(transaction.objectStore(META_STORE).get(REVISION_KEY));
-    const [records, storedRevision] = await Promise.all([recordsRequest, revisionRequest]);
-    await done;
-
-    return {
-      revision: Number.isSafeInteger(storedRevision) && storedRevision >= 0 ? storedRevision : 0,
-      records
-    };
+    try {
+      const rows = transaction.objectStore(RECORD_STORE).getAll();
+      const revisions = transaction.objectStore(META_STORE).getAll(REVISION_KEY);
+      const [records, values] = await Promise.all([requestResult(rows), requestResult(revisions), done]);
+      return { revision: parseRevision(values, records.length === 0), records };
+    } catch (error) {
+      await done.catch(() => {});
+      throw error;
+    }
   }
 
   async function commit(command, expectedRevision) {
-    assertOpen();
+    if (closed) return storageError("CLOSED", "Reopen the archive database before writing.");
 
     if (!command || typeof command !== "object" || Array.isArray(command)) {
       return storageError("INVALID_COMMAND", "A valid archive command is required.");
@@ -87,6 +112,26 @@ export async function createIndexedDbAdapter({
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
       return storageError("INVALID_REVISION", "A valid snapshot revision is required.");
     }
+
+    // Capture the command before any await. IndexedDB.delete also accepts key ranges.
+    const { type } = command;
+    let id;
+    let record;
+    if (type === "remove") {
+      id = command.id;
+    } else if (type === "create" || type === "put") {
+      const candidate = command.record;
+      const checked = validateRecord(candidate);
+      if (!checked.ok) return storageError("VALIDATION_FAILED", "Record validation failed.");
+      if (type === "put" && checked.value.id !== candidate.id) {
+        return storageError("INVALID_ID", "Use the exact string ID from the snapshot.");
+      }
+      record = checked.value;
+      id = record.id;
+    } else {
+      return storageError("INVALID_COMMAND", "Unsupported archive command.");
+    }
+    if (!isRecordId(id)) return storageError("INVALID_ID", "Use the exact string ID from the snapshot.");
 
     let transaction;
     try {
@@ -96,57 +141,48 @@ export async function createIndexedDbAdapter({
     }
 
     const done = transactionResult(transaction);
-    const records = transaction.objectStore(RECORD_STORE);
-    const meta = transaction.objectStore(META_STORE);
+    async function cancel(code, message, cause) {
+      try { transaction.abort(); } catch { /* Already inactive. */ }
+      await done.catch(() => {});
+      return storageError(code, message, cause);
+    }
 
     try {
-      const storedRevision = await requestResult(meta.get(REVISION_KEY));
-      const currentRevision = Number.isSafeInteger(storedRevision) && storedRevision >= 0 ? storedRevision : 0;
-
+      const records = transaction.objectStore(RECORD_STORE);
+      const meta = transaction.objectStore(META_STORE);
+      const values = await requestResult(meta.getAll(REVISION_KEY));
+      const empty = !values.length && (await requestResult(records.count())) === 0;
+      let currentRevision;
+      try {
+        currentRevision = parseRevision(values, empty);
+      } catch (error) {
+        return cancel("INVALID_REVISION", error.message);
+      }
       if (currentRevision !== expectedRevision) {
-        transaction.abort();
-        try { await done; } catch { /* Expected abort for stale state. */ }
-        return storageError("STALE_STATE", "The archive changed. Read the latest snapshot before writing.");
+        return cancel("STALE_STATE", "The archive changed. Read the latest snapshot before writing.");
+      }
+      if (currentRevision === Number.MAX_SAFE_INTEGER) {
+        return cancel("REVISION_EXHAUSTED", "The revision cannot be incremented safely.");
       }
 
-      if (command.type === "create") {
-        const existing = await requestResult(records.get(command.record?.id));
-        if (existing) {
-          transaction.abort();
-          try { await done; } catch { /* Expected abort. */ }
-          return storageError("DUPLICATE_ID", "A record with this ID already exists.");
-        }
-        records.add(command.record);
-      } else if (command.type === "put") {
-        const existing = await requestResult(records.get(command.record?.id));
-        if (!existing) {
-          transaction.abort();
-          try { await done; } catch { /* Expected abort. */ }
-          return storageError("NOT_FOUND", "The record to update does not exist.");
-        }
-        records.put(command.record);
-      } else if (command.type === "remove") {
-        const existing = await requestResult(records.get(command.id));
-        if (!existing) {
-          transaction.abort();
-          try { await done; } catch { /* Expected abort. */ }
-          return storageError("NOT_FOUND", "The record to remove does not exist.");
-        }
-        records.delete(command.id);
-      } else {
-        transaction.abort();
-        try { await done; } catch { /* Expected abort. */ }
-        return storageError("INVALID_COMMAND", "Unsupported archive command.");
+      const exists = (await requestResult(records.getKey(id))) !== undefined;
+      if (type === "create" && exists) {
+        return cancel("DUPLICATE_ID", "A record with this ID already exists.");
       }
+      if (type !== "create" && !exists) {
+        return cancel("NOT_FOUND", "The requested record does not exist.");
+      }
+
+      if (type === "create") records.add(record);
+      else if (type === "put") records.put(record);
+      else records.delete(id);
 
       const nextRevision = currentRevision + 1;
       meta.put(nextRevision, REVISION_KEY);
       await done;
       return { ok: true, revision: nextRevision };
     } catch (error) {
-      try { transaction.abort(); } catch { /* Transaction may already be inactive. */ }
-      try { await done; } catch { /* Preserve the original failure. */ }
-      return storageError("TRANSACTION_FAILED", "The archive change was not committed.", error);
+      return cancel("TRANSACTION_FAILED", "The archive change was not committed.", error);
     }
   }
 

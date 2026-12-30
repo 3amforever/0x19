@@ -1,4 +1,8 @@
-import { validateRecord } from "../domain/record.js";
+import { isRecordId, validateRecord } from "../domain/record.js";
+
+function invalidId() {
+  return { ok: false, error: { code: "INVALID_ID", message: "Use the exact string ID from the snapshot." } };
+}
 
 /**
  * Application service: validates domain data before delegating atomic persistence.
@@ -22,6 +26,10 @@ export function createArchiveService(storage) {
   }
 
   async function revise(id, changes, expectedRevision) {
+    if (!isRecordId(id)) return invalidId();
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+      return { ok: false, error: { code: "INVALID_REVISION", message: "A valid snapshot revision is required." } };
+    }
     if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
       return { ok: false, error: { code: "INVALID_COMMAND", message: "Changes must be an object." } };
     }
@@ -29,7 +37,17 @@ export function createArchiveService(storage) {
       return { ok: false, error: { code: "IMMUTABLE_ID", message: "Record IDs cannot be changed." } };
     }
 
-    const current = await storage.readSnapshot();
+    // Capture mutable form data before the first await.
+    const patch = { ...changes };
+    for (const field of ["tags", "attachmentIds"]) {
+      if (Array.isArray(patch[field])) patch[field] = patch[field].slice();
+    }
+    let current;
+    try {
+      current = await storage.readSnapshot();
+    } catch (error) {
+      return { ok: false, error: { code: "READ_FAILED", message: "Could not read the archive.", cause: String(error) } };
+    }
     if (current.revision !== expectedRevision) {
       return { ok: false, error: { code: "STALE_STATE", message: "The archive changed. Read the latest snapshot before writing." } };
     }
@@ -38,7 +56,7 @@ export function createArchiveService(storage) {
       return { ok: false, error: { code: "NOT_FOUND", message: "The requested record does not exist." } };
     }
 
-    const checked = validateRecord({ ...existing, ...changes, id });
+    const checked = validateRecord({ ...existing, ...patch, id });
     if (!checked.ok) {
       return { ok: false, error: { code: "VALIDATION_FAILED", message: "Record validation failed.", details: checked.issues } };
     }
@@ -46,6 +64,7 @@ export function createArchiveService(storage) {
   }
 
   async function remove(id, expectedRevision) {
+    if (!isRecordId(id)) return invalidId();
     return storage.commit({ type: "remove", id }, expectedRevision);
   }
 
