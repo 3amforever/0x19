@@ -4,14 +4,22 @@ function invalidId() {
   return { ok: false, error: { code: "INVALID_ID", message: "Use the exact string ID from the snapshot." } };
 }
 
+function nowUtc(clock) {
+  const value = clock();
+  const timestamp = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(timestamp.getTime())) throw new TypeError("Clock must return a valid date.");
+  return timestamp.toISOString();
+}
+
 /**
  * Application service: validates domain data before delegating atomic persistence.
- * It never updates a local "saved" state; callers must use the returned result.
+ * Application-managed timestamps are assigned here, not accepted from edit commands.
  */
-export function createArchiveService(storage) {
+export function createArchiveService(storage, { clock = () => new Date() } = {}) {
   if (!storage || typeof storage.readSnapshot !== "function" || typeof storage.commit !== "function") {
     throw new TypeError("A compatible persistence adapter is required.");
   }
+  if (typeof clock !== "function") throw new TypeError("Clock must be a function.");
 
   async function snapshot() {
     return storage.readSnapshot();
@@ -28,7 +36,8 @@ export function createArchiveService(storage) {
   }
 
   async function create(record, expectedRevision) {
-    const checked = validateRecord(record);
+    const timestamp = nowUtc(clock);
+    const checked = validateRecord({ ...record, createdAt: timestamp, updatedAt: timestamp });
     if (!checked.ok) {
       return { ok: false, error: { code: "VALIDATION_FAILED", message: "Record validation failed.", details: checked.issues } };
     }
@@ -56,7 +65,13 @@ export function createArchiveService(storage) {
       return { ok: false, error: { code: "NOT_FOUND", message: "The requested record does not exist." } };
     }
 
-    const checked = validateRecord({ ...existing, ...patch.value, id });
+    const checked = validateRecord({
+      ...existing,
+      ...patch.value,
+      id,
+      createdAt: existing.createdAt,
+      updatedAt: nowUtc(clock)
+    });
     if (!checked.ok) {
       return { ok: false, error: { code: "VALIDATION_FAILED", message: "Record validation failed.", details: checked.issues } };
     }
