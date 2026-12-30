@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createArchiveService } from "../../src/application/archive-service.js";
 import { createArchiveStore } from "../../src/domain/archive-store.js";
 
-const at = "2026-01-01T00:00:00Z";
+const at = "2026-01-01T00:00:00.000Z";
 const record = { id: "r", type: "note", title: "old", body: "", tags: [], attachmentIds: [],
   occurredAt: at, createdAt: at, updatedAt: at };
 const never = () => assert.fail("unexpected storage call");
@@ -20,12 +20,13 @@ test("both edit paths reject empty or unknown fields without changing state", as
 
 test("single-record read preserves the token for the final commit", async () => {
   const service = createArchiveService({
+    clock: () => new Date("2026-01-02T00:00:00.000Z"),
     readSnapshot: never,
     readRecord: async id => { assert.equal(id, "r"); return { revision: 7, record }; },
     commit: async (command, token) => {
       assert.equal(token, 7);
       assert.equal(command.type, "put");
-      assert.deepEqual(command.record, { ...record, title: "new" });
+      assert.deepEqual(command.record, { ...record, title: "new", updatedAt: "2026-01-02T00:00:00.000Z" });
       // A different tab committed after the read. The service must not retry.
       return { ok: false, error: { code: "STALE_STATE" } };
     }
