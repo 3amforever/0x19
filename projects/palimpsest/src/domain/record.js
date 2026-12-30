@@ -3,7 +3,7 @@ const MAX_BODY_LENGTH = 200_000;
 const MAX_TAGS = 50;
 const MAX_TAG_LENGTH = 64;
 
-const ISO_DATE_TIME = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/;
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
 
 function isNonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
