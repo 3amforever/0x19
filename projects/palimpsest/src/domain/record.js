@@ -47,7 +47,9 @@ function normalizeDateTime(value) {
   if (!Number.isFinite(timestamp)) return null;
   const offset = value.match(/([+-])(\d{2}):(\d{2})$/);
   if (offset && (Number(offset[2]) > 23 || Number(offset[3]) > 59)) return null;
-  return new Date(timestamp).toISOString();
+  // Applying the offset must not produce an extended year that v1 cannot read back.
+  const utc = new Date(timestamp).toISOString();
+  return utc.length === 24 ? utc : null;
 }
 
 function issue(path, message) {

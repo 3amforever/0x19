@@ -15,6 +15,14 @@ function issue(path, message) {
   return { path, message };
 }
 
+function invalid(code, path, message) {
+  return { ok: false, code, issues: [issue(path, message)] };
+}
+
+function tooLarge() {
+  return invalid("ARCHIVE_TOO_LARGE", "$", "Archive exceeds the configured size limit.");
+}
+
 function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -37,45 +45,49 @@ function byteLength(value) {
  * Validate an untrusted portable archive without mutating it.
  * Version 1 deliberately excludes attachments and record-history payloads.
  */
-export function validateArchive(input, { maxBytes = MAX_ARCHIVE_BYTES } = {}) {
+function checkArchive(input, maxBytes) {
   if (!isObject(input)) {
-    return { ok: false, issues: [issue("$", "Archive must be a JSON object.")] };
-  }
-  if (!hasOnlyFields(input, ENVELOPE_FIELDS)) {
-    return { ok: false, issues: [issue("$", "Archive contains unknown top-level fields.")] };
+    return invalid("INVALID_ENVELOPE", "$", "Archive must be a JSON object.");
   }
   if (input.format !== ARCHIVE_FORMAT) {
-    return { ok: false, issues: [issue("format", "Unsupported archive format.")] };
+    return invalid("UNSUPPORTED_FORMAT", "format", "Unsupported archive format.");
   }
   if (input.schemaVersion !== ARCHIVE_SCHEMA_VERSION) {
-    return { ok: false, issues: [issue("schemaVersion", "Unsupported archive schema version.")] };
+    return invalid("UNSUPPORTED_VERSION", "schemaVersion", "Unsupported archive schema version.");
+  }
+  if (!hasOnlyFields(input, ENVELOPE_FIELDS)) {
+    return invalid("UNKNOWN_FIELD", "$", "Archive contains unknown top-level fields.");
   }
   if (!isCanonicalUtc(input.exportedAt)) {
-    return { ok: false, issues: [issue("exportedAt", "Export time must be canonical UTC with millisecond precision.")] };
+    return invalid("INVALID_EXPORTED_AT", "exportedAt", "Export time must be canonical UTC with millisecond precision.");
   }
   if (!Array.isArray(input.records)) {
-    return { ok: false, issues: [issue("records", "Records must be an array.")] };
+    return invalid("INVALID_ENVELOPE", "records", "Records must be an array.");
   }
   if (input.records.length > MAX_ARCHIVE_RECORDS) {
-    return { ok: false, issues: [issue("records", `At most ${MAX_ARCHIVE_RECORDS} records are allowed.`)] };
+    return invalid("TOO_MANY_RECORDS", "records", `At most ${MAX_ARCHIVE_RECORDS} records are allowed.`);
   }
 
   const records = [];
   const ids = new Set();
   for (let index = 0; index < input.records.length; index += 1) {
     const candidate = input.records[index];
-    if (!isObject(candidate) || !hasOnlyFields(candidate, RECORD_FIELDS)) {
-      return { ok: false, issues: [issue(`records[${index}]`, "Record must be an object containing only recognized fields.")] };
+    if (!isObject(candidate)) {
+      return invalid("INVALID_RECORD", `records[${index}]`, "Record must be an object.");
+    }
+    if (!hasOnlyFields(candidate, RECORD_FIELDS)) {
+      return invalid("UNKNOWN_FIELD", `records[${index}]`, "Record contains unknown fields.");
     }
     const checked = validateRecord(candidate);
     if (!checked.ok) {
       return {
         ok: false,
+        code: "INVALID_RECORD",
         issues: checked.issues.map(item => issue(`records[${index}].${item.path}`, item.message))
       };
     }
     if (ids.has(checked.value.id)) {
-      return { ok: false, issues: [issue(`records[${index}].id`, "Record IDs must be unique within an archive.")] };
+      return invalid("DUPLICATE_ID", `records[${index}].id`, "Record IDs must be unique within an archive.");
     }
     ids.add(checked.value.id);
     records.push(checked.value);
@@ -87,26 +99,27 @@ export function validateArchive(input, { maxBytes = MAX_ARCHIVE_BYTES } = {}) {
     exportedAt: input.exportedAt,
     records
   };
-  const json = JSON.stringify(archive, null, 2) + "\n";
-  if (byteLength(json) > maxBytes) {
-    return { ok: false, issues: [issue("$", "Archive exceeds the configured size limit.")] };
-  }
-  return { ok: true, value: archive };
+  const text = JSON.stringify(archive, null, 2) + "\n";
+  if (text.length > maxBytes || byteLength(text) > maxBytes) return tooLarge();
+  return { ok: true, value: archive, text };
+}
+
+export function validateArchive(input, { maxBytes = MAX_ARCHIVE_BYTES } = {}) {
+  const checked = checkArchive(input, maxBytes);
+  return checked.ok ? { ok: true, value: checked.value } : checked;
 }
 
 /** Parse and validate UTF-8 JSON text before any persistence operation is attempted. */
 export function parseArchive(text, { maxBytes = MAX_ARCHIVE_BYTES } = {}) {
   if (typeof text !== "string") {
-    return { ok: false, issues: [issue("$", "Archive input must be text.")] };
+    return invalid("INVALID_INPUT", "$", "Archive input must be text.");
   }
-  if (byteLength(text) > maxBytes) {
-    return { ok: false, issues: [issue("$", "Archive exceeds the configured size limit.")] };
-  }
+  if (text.length > maxBytes || byteLength(text) > maxBytes) return tooLarge();
   let parsed;
   try {
     parsed = JSON.parse(text);
   } catch {
-    return { ok: false, issues: [issue("$", "Archive is not valid JSON.")] };
+    return invalid("INVALID_JSON", "$", "Archive is not valid JSON.");
   }
   return validateArchive(parsed, { maxBytes });
 }
@@ -121,18 +134,17 @@ export function serializeArchive(snapshot, { clock = () => new Date(), maxBytes 
   if (!Number.isFinite(date.getTime())) {
     return { ok: false, error: { code: "INVALID_CLOCK", message: "Export clock must return a valid date." } };
   }
-  const checked = validateArchive({
+  const checked = checkArchive({
     format: ARCHIVE_FORMAT,
     schemaVersion: ARCHIVE_SCHEMA_VERSION,
     exportedAt: date.toISOString(),
     records: snapshot.records
-  }, { maxBytes });
+  }, maxBytes);
   if (!checked.ok) {
+    if (checked.code === "ARCHIVE_TOO_LARGE" || checked.code === "TOO_MANY_RECORDS") {
+      return { ok: false, error: { code: checked.code, message: checked.issues[0].message, details: checked.issues } };
+    }
     return { ok: false, error: { code: "INVALID_SNAPSHOT", message: "Snapshot cannot be represented as a portable archive.", details: checked.issues } };
   }
-  const text = JSON.stringify(checked.value, null, 2) + "\n";
-  if (byteLength(text) > maxBytes) {
-    return { ok: false, error: { code: "ARCHIVE_TOO_LARGE", message: "Archive exceeds the configured size limit." } };
-  }
-  return { ok: true, text, archive: checked.value };
+  return { ok: true, text: checked.text, archive: checked.value };
 }

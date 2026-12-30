@@ -46,15 +46,13 @@ Timestamp fields represent instants, not floating local wall-clock times.
 - Import preserves the represented instants and normalizes their representation to UTC; it does not replace historical timestamps with the import time.
 - Date-only concepts must use a separate date-only field and must not be guessed into a time zone.
 
-See [ADR 0002: Timestamp storage and display](decisions/0002-timestamp-storage-and-display.md).
+See [ADR 0002: Timestamp storage and display](docs/decisions/0002-timestamp-storage-and-display.md).
 
 Records should have explicit validation limits for text length, tag count, and attachment references.
 
 ## 3. Revision (future schema)
 
 Record-history entries are not included in portable archive schema version 1. They require a separately versioned design before export or import support is added.
-
-
 
 A revision captures a prior or current state of a record.
 

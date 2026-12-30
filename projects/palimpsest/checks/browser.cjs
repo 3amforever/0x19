@@ -12,7 +12,8 @@ async function run(checks, { quotaSize } = {}) {
     console.log("Browser", browser.version(), os.platform(), os.release(), new Date().toISOString());
     const context = await browser.newContext();
     const origin = "http://localhost:4173";
-    const files = new Map(["storage/indexeddb-adapter", "application/archive-service", "domain/record", "domain/archive-store"]
+    const files = new Map(["storage/indexeddb-adapter", "application/archive-service", "domain/record", "domain/archive-store",
+      "archive/portable-archive", "application/archive-import"]
       .map(name => [origin + "/src/" + name + ".js", fs.readFileSync(path.join(root, "src", name + ".js"), "utf8")]));
     await context.route("**/*", route => {
       const url = route.request().url();

@@ -66,12 +66,16 @@ The implementation structure may change as technical choices are validated.
 
 ## Current status
 
-The prototype covers record validation, in-memory operations, the application service and IndexedDB persistence.[^storage]
-See the [storage checks](docs/implementation/storage-checks.md) for the tested environments, commands and remaining work.
-Portable archive files, edit history, recovery and the timeline UI are still planned.
+The prototype covers record validation, in-memory operations, IndexedDB persistence and portable archive v1.
+The application service can export JSON, preview an import, replace the current records after confirmation
+and retrieve the latest pre-replacement backup.[^import]
+See the [storage checks](docs/implementation/storage-checks.md) and [import contract](docs/implementation/archive-import.md).
+User interface work, migrations, history and attachment entities are still planned.
 
 ## Credits
 
 - **Ken** — Original architecture and implementation.
 - **Yuu** — Project feedback and acceptance direction.
 - **Mechanist** — Storage reliability fixes, follow-up optimizations, test automation and verification.
+
+[^import]: Original architecture and v1 codec by Ken. Feedback by Yuu. Import preflight, atomic replacement and recovery checks by Mechanist.

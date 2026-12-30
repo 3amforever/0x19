@@ -1,5 +1,6 @@
 import { isRecordId, validateChanges, validateRecord } from "../domain/record.js";
 import { serializeArchive } from "../archive/portable-archive.js";
+import { createImportOperations } from "./archive-import.js";
 
 function invalidId() {
   return { ok: false, error: { code: "INVALID_ID", message: "Use the exact string ID from the snapshot." } };
@@ -94,5 +95,8 @@ export function createArchiveService(storage, { clock = () => new Date() } = {})
     return storage.commit({ type: "remove", id }, expectedRevision);
   }
 
-  return Object.freeze({ snapshot, exportSnapshot, exportPortableArchive, create, revise, remove });
+  return Object.freeze({
+    snapshot, exportSnapshot, exportPortableArchive, create, revise, remove,
+    ...createImportOperations(storage, clock)
+  });
 }

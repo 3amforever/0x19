@@ -31,11 +31,12 @@ This roadmap describes intended milestones. Completion will be recorded only aft
 
 ## Phase 3 — Portable archives
 
-- [ ] Implement versioned JSON export.
-- [ ] Implement strict import validation.
+- [x] Implement v1 JSON export from one snapshot.
+- [x] Validate imports and preview replacements without writes.
 - [ ] Add migration infrastructure.
-- [ ] Test malformed, oversized, and unsupported archives.
-- [ ] Add backup-before-replacement workflow.
+- [x] Test malformed, oversized, and unsupported archives.
+- [x] Add the [confirmed replacement and local backup workflow](docs/implementation/archive-import.md).
+- [ ] Build the file picker, change summary, confirmation and backup download UI.
 
 ## Phase 4 — Timeline interface
 

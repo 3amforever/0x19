@@ -63,6 +63,6 @@ Opening and direct reads reject on failure. Service edits convert failed reads t
 | S-09 | Close and reopen preserve the last committed state. |
 | S-10 | Unavailable storage fails explicitly. A browser-enforced quota refusal leaves the original record and revision intact. |
 
-Additional checks cover malformed metadata, blocked upgrades, captured delete targets and editing without scanning record bodies. Full JSON export and import, UI messaging, recovery, history, physical disk failure and browser crashes remain outside this evidence.
+Additional checks cover malformed metadata, blocked upgrades, captured delete targets and editing without scanning record bodies. See the [separate import checks](archive-import.md) for portable files and replacement recovery. UI messaging, history, physical disk failure and browser crashes remain outside this evidence.
 
 [^authors]: Original implementation by Ken. Feedback by Yuu. Follow-up implementation, test automation and local verification by Mechanist.
