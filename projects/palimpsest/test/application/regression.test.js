@@ -40,7 +40,6 @@ test("invalid targets never reach the adapter", async () => {
 
 test("revision uses submitted values, including both array fields", async () => {
   const service = createArchiveService({
-    clock: () => new Date("2026-12-30T12:00:00.000Z"),
     readSnapshot: async () => ({ revision: 4, records: [record] }),
     commit: async (command, revision) => {
       assert.equal(revision, 4);
@@ -55,7 +54,7 @@ test("revision uses submitted values, including both array fields", async () => 
       });
       return { ok: true, revision: 5 };
     }
-  });
+  }, { clock: () => new Date("2026-12-30T12:00:00.000Z") });
   const patch = { title: "one", tags: ["a"], attachmentIds: ["x"] };
   const result = service.revise("r", patch, 4);
   patch.title = "two";
