@@ -86,3 +86,24 @@ test("service removes a record through the adapter", async () => {
   assert.equal(result.ok, true);
   assert.equal((await service.snapshot()).records.length, 0);
 });
+
+test("service exports a portable archive from one detached snapshot", async () => {
+  const service = createArchiveService(memoryAdapter([record()]), { clock: fixedClock });
+  const result = await service.exportPortableArchive();
+  assert.equal(result.ok, true);
+  const archive = JSON.parse(result.text);
+  assert.equal(archive.format, "palimpsest-archive");
+  assert.equal(archive.schemaVersion, 1);
+  assert.equal(archive.exportedAt, "2026-12-30T04:18:00.000Z");
+  assert.equal(archive.records[0].id, "record-1");
+});
+
+test("service reports portable export read failures without producing a file", async () => {
+  const service = createArchiveService({
+    readSnapshot: async () => { throw new Error("unavailable"); },
+    commit: async () => assert.fail("unexpected write")
+  }, { clock: fixedClock });
+  const result = await service.exportPortableArchive();
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "EXPORT_READ_FAILED");
+});
