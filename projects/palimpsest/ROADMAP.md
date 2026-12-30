@@ -27,7 +27,7 @@ This roadmap describes intended milestones. Completion will be recorded only aft
 - [x] Verify transaction completion and rollback in the tested browsers.
 - [x] Reject stale writes across two tabs.
 - [x] Test reload, unavailable storage and quota refusal.
-- [ ] Verify saved, stale and unsaved states in the future UI.
+- [x] Verify saved, stale and unsaved states in the [Swallows preview](ui/README.md).
 
 ## Phase 3 — Portable archives
 
@@ -36,14 +36,14 @@ This roadmap describes intended milestones. Completion will be recorded only aft
 - [ ] Add migration infrastructure.
 - [x] Test malformed, oversized, and unsupported archives.
 - [x] Add the [confirmed replacement and local backup workflow](docs/implementation/archive-import.md).
-- [ ] Build the file picker, change summary, confirmation and backup download UI.
+- [x] Build the file picker, change summary, confirmation and backup download UI.
 
 ## Phase 4 — Timeline interface
 
-- [ ] Build chronological browsing.
-- [ ] Add type and tag filters.
-- [ ] Add record creation and editing.
-- [ ] Format timestamps in the viewer's local time zone.
+- [x] Build chronological browsing.
+- [x] Add type and tag filters.
+- [x] Add record creation and editing.
+- [x] Format timestamps in the viewer's local time zone.
 - [ ] Provide accessible keyboard navigation and status feedback.
 
 ## Phase 5 — History and recovery

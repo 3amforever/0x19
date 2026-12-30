@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="night">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; media-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>归燕 · Palimpsest</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%2326323d' d='M3 6Q36 9 38 27L62 21 43 37Q41 51 18 61L31 38 5 49 24 32Z'/%3E%3C/svg%3E"
+    />
+    <style>
+      /*BASE*/
+    </style>
+  </head>
+  <body>
+    <div id="sky"></div>
+    <header>
+      <div class="identity">
+        <span class="brand">Palimpsest</span><span class="divider"></span
+        ><button id="book" aria-label="切换记忆册"><span>我的手记</span><i data-i="down"></i></button>
+      </div>
+      <nav aria-label="记忆视图">
+        <button data-go="deck" aria-pressed="true">叠页</button
+        ><button data-go="flock" aria-pressed="false">燕群</button
+        ><button data-go="index" aria-pressed="false">索引</button><span id="underline"></span>
+      </nav>
+      <div class="tools">
+        <button id="search" class="icon" aria-label="搜索记忆" title="搜索记忆  /">
+          <i data-i="search"></i>
+        </button>
+        <button id="theme" class="icon" aria-label="切换日夜" title="切换日夜">
+          <i data-i="moon"></i>
+        </button>
+        <button id="archive" class="icon" aria-label="档案管理" title="档案管理">
+          <i data-i="box"></i>
+        </button>
+      </div>
+    </header>
+    <main id="stage" data-view="deck">
+      <canvas id="air" aria-hidden="true"></canvas>
+      <section id="deck" aria-label="记忆卡片"><div id="stack"></div></section>
+      <canvas id="bird" aria-hidden="true"></canvas
+      ><button id="lead" title="牵动燕子 · 查看燕群" aria-label="查看燕群"></button>
+      <section id="flock" aria-label="燕群" hidden>
+        <div id="focusTitle"><i></i><span></span></div>
+        <div id="birds"></div>
+        <div class="flockGuide">轻触一只燕子，读它带来的那一页</div>
+      </section>
+      <section id="index" hidden>
+        <div class="indexHead">
+          <h1>记忆索引</h1>
+          <label class="field searchfield"
+            ><i data-i="search"></i
+            ><input
+              type="search"
+              id="q"
+              placeholder="搜索标题、正文或标签"
+              maxlength="120"
+              aria-label="搜索标题、正文或标签"
+          /></label>
+        </div>
+        <div class="filters">
+          <select id="types" aria-label="记录类型" hidden></select>
+          <div id="tags"></div>
+        </div>
+        <div id="listing"></div>
+      </section>
+      <div id="empty" hidden>
+        <div class="smallcaps">Palimpsest</div>
+        <h1>从一页空白开始</h1>
+        <p>这本手记只保存在当前浏览器。</p>
+        <button class="primary" id="first">写下第一篇</button>
+      </div>
+      <div id="pager" hidden>
+        <button id="prev" class="icon" aria-label="上一页"><i data-i="left"></i></button>
+        <span id="now">01</span
+        ><input id="range" type="range" aria-label="快速翻页" min="1" max="12" value="1" /><span
+          id="total"
+          >12</span
+        >
+        <button id="next" class="icon" aria-label="下一页"><i data-i="right"></i></button>
+      </div>
+    </main>
+    <footer>
+      <div class="guide" id="guide"><i data-i="drag"></i><span>左右拖动翻页</span></div>
+      <button id="write" class="primary" aria-label="写一页">
+        <i data-i="feather"></i><span>写一页</span>
+      </button>
+    </footer>
+    <dialog id="modal"><div id="content"></div></dialog>
+    <input type="file" accept=".json,application/json" hidden id="file" />
+    <div id="status" role="status" aria-live="polite"></div>
+    <script>
+      /*CORE*/
+    </script>
+    <script>
+      /*APP*/
+    </script>
+  </body>
+</html>

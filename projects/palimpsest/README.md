@@ -6,7 +6,9 @@ Palimpsest is an open-source project exploring a dependable way to collect, orga
 
 Its central design goal is simple: users should be able to understand their data, keep control of it, move it between environments, and recover from mistakes without depending on a hosted account.
 
-> Status · Local storage prototype under review. Use synthetic data.
+> Status · Local UI and storage preview. Use synthetic data.
+
+Try [归燕 · the Swallows preview](ui/README.md). Run `node ui/build.cjs` and open `ui/Palimpsest.html` in Chrome or Edge. Both books start empty and use separate local databases. No account, server or audio is required.
 
 ## Goals
 
@@ -46,6 +48,7 @@ palimpsest/
 │   ├── decisions/
 │   └── implementation/
 ├── package.json
+├── ui/
 ├── src/
 ├── test/
 ├── checks/
@@ -70,7 +73,7 @@ The prototype covers record validation, in-memory operations, IndexedDB persiste
 The application service can export JSON, preview an import, replace the current records after confirmation
 and retrieve the latest pre-replacement backup.[^import]
 See the [storage checks](docs/implementation/storage-checks.md) and [import contract](docs/implementation/archive-import.md).
-User interface work, migrations, history and attachment entities are still planned.
+The offline preview supports a chronological card stack, an interactive flock, a searchable index, editing and import recovery.[^ui] Migrations, revision history and attachment entities are still planned.
 
 ## Credits
 
@@ -79,3 +82,5 @@ User interface work, migrations, history and attachment entities are still plann
 - **Mechanist** — Storage reliability fixes, follow-up optimizations, test automation and verification.
 
 [^import]: Original architecture and v1 codec by Ken. Feedback by Yuu. Import preflight, atomic replacement and recovery checks by Mechanist.
+
+[^ui]: Original architecture by Ken. Feedback by Yuu. Swallows interface, service integration and browser verification by Mechanist.

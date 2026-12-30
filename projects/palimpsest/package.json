@@ -6,6 +6,8 @@
   "description": "A local-first archive for records, timelines, and change history.",
   "scripts": {
     "test": "node --test",
+    "build:ui": "node ui/build.cjs",
+    "test:ui": "node ui/build.cjs && node checks/ui.cjs && node checks/ui-concurrent.cjs && node checks/ui-motion.cjs",
     "test:browser": "node checks/indexeddb.cjs && node checks/import.cjs"
   },
   "engines": {
