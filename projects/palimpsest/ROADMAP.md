@@ -8,6 +8,7 @@ This roadmap describes intended milestones. Completion will be recorded only aft
 - [x] Draft the initial architecture.
 - [x] Draft the proposed archive and record model.
 - [x] Record the local-first architectural decision.
+- [x] Define timestamp storage and display semantics in [ADR 0002](docs/decisions/0002-timestamp-storage-and-display.md).
 - [x] Define the storage prototype acceptance plan.
 - [x] Prototype persistence transaction behavior and [record local results](docs/implementation/storage-checks.md).
 - [ ] Decide the initial supported browser matrix.
@@ -15,9 +16,10 @@ This roadmap describes intended milestones. Completion will be recorded only aft
 ## Phase 1 — Domain core
 
 - [ ] Define typed record and revision contracts.
-- [ ] Implement validation and normalization.
+- [ ] Normalize accepted timestamp inputs to canonical UTC.
+- [ ] Generate creation and update timestamps in application services.
 - [ ] Implement deterministic domain operations.
-- [ ] Add unit tests for invalid and boundary inputs.
+- [ ] Add unit tests for invalid and boundary inputs, including timestamp offsets.
 
 ## Phase 2 — Persistence
 
@@ -40,6 +42,7 @@ This roadmap describes intended milestones. Completion will be recorded only aft
 - [ ] Build chronological browsing.
 - [ ] Add type and tag filters.
 - [ ] Add record creation and editing.
+- [ ] Format timestamps in the viewer's local time zone.
 - [ ] Provide accessible keyboard navigation and status feedback.
 
 ## Phase 5 — History and recovery
