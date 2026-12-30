@@ -11,12 +11,11 @@ Every exported archive should identify its format and schema version.
   "format": "palimpsest-archive",
   "schemaVersion": 1,
   "exportedAt": "2026-01-01T00:00:00.000Z",
-  "records": [],
-  "revisions": []
+  "records": []
 }
 ```
 
-The timestamp above is illustrative. Importers must validate timestamps rather than trusting example values.
+The timestamp above is illustrative. Importers must validate timestamps rather than trusting example values. Version 1 contains only the fields shown; unknown fields and unsupported schema versions are rejected. Record history and attachments are not part of this version.
 
 ## 2. Record
 
@@ -51,7 +50,11 @@ See [ADR 0002: Timestamp storage and display](decisions/0002-timestamp-storage-a
 
 Records should have explicit validation limits for text length, tag count, and attachment references.
 
-## 3. Revision
+## 3. Revision (future schema)
+
+Record-history entries are not included in portable archive schema version 1. They require a separately versioned design before export or import support is added.
+
+
 
 A revision captures a prior or current state of a record.
 
